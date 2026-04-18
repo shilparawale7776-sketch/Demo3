@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>To-Do-List</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Segoe UI", sans-serif;
+}
+
+body {
+  background: #0b0c2a;
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 40px;
+  position: relative;
+}
+
+body.light-mode {
+  background: #f0f4f8;
+  color: #0b0c2a;
+}
+
+/* Stars */
+.star {
+  position: absolute;
+  background: white;
+  border-radius: 50%;
+  animation: twinkle 2s infinite alternate;
+}
+@keyframes twinkle {
+  0% { opacity: 0.2; }
+  50% { opacity: 1; }
+  100% { opacity: 0.2; }
+}
+
+/* Toggle */
+.outer-toggle {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+/* Container */
+.container {
+  width: 100%;
+  max-width: 520px;
+  background: rgba(154, 9, 9, 0.25);
+  backdrop-filter: blur(15px);
+  border-radius: 20px;
+  padding: 25px;
+  box-shadow: 0 0 25px rgba(255,255,255,0.2);
+}
+
+body.light-mode .container {
+  background: rgba(255,255,255,0.6);
+}
+
+/* Heading */
+.heading-box {
+  text-align: center;
+  font-size: 24px;
+  margin-bottom: 15px;
+  color: #00fff7;
+}
+
+/* Inputs */
+input, select {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 10px;
+  border: none;
+  background: rgba(255,255,255,0.1);
+  color: rgb(180,220,222);
+}
+
+/* Button */
+button {
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+}
+
+/* Add button */
+.add-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #00f2fe, #4facfe);
+  font-weight: bold;
+}
+
+/* Filter buttons */
+.filter-btns {
+  display: flex;
+  justify-content: space-around;
+  margin: 10px 0;
+}
+.filter-btns button {
+  flex: 1;
+  margin: 5px;
+  background: rgba(255,255,255,0.1);
+  color: #00fff7;
+  font-weight: bold;
+}
+.filter-btns button.active {
+  background: #00f2fe;
+  color: black;
+}
+
+/* Error */
+#errorMsg {
+  color: #ff4d4d;
+  text-align: center;
+  margin-top: 5px;
+}
+
+/* Overdue */
+#overdueMsg {
+  color: #ff4d4d;
+  text-align: center;
+  font-weight: bold;
+  margin-bottom: 10px;
+  display: none;
+}
+
+/* Tasks */
+.task {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0,0,0,0.4);
+  border: 2px solid #00fff7;
+  border-left: 5px solid #00f2fe;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 12px;
+}
+
+.completed {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+/* Priority */
+.high-text { color: #ff4d4d; }
+.medium-text { color: #facc15; }
+.low-text { color: #4ade80; }
+
+.task-buttons button:nth-child(1){background:#22c55e;}
+.task-buttons button:nth-child(2){background:#3b82f6;}
+.task-buttons button:nth-child(3){background:#ef4444;}
+
+.edit-input {
+  width: 100%;
+  padding: 6px;
+}
+</style>
+</head>
+
+<body>
+
+<script>
+for(let i=0;i<100;i++){
+  let star=document.createElement("div");
+  star.className="star";
+  let size=Math.random()*3+1;
+  star.style.width=size+"px";
+  star.style.height=size+"px";
+  star.style.top=Math.random()*window.innerHeight+"px";
+  star.style.left=Math.random()*window.innerWidth+"px";
+  document.body.appendChild(star);
+}
+</script>
+
+<div class="outer-toggle" onclick="toggleMode()">🌙</div>
+
+<div class="container">
+
+<div class="heading-box">🌌 TO-DO-LIST</div>
+
+<input type="text" id="taskInput" placeholder="Enter task">
+<select id="priority">
+<option value="low">Low</option>
+<option value="medium">Medium</option>
+<option value="high">High</option>
+</select>
+<input type="date" id="dueDate">
+
+<button class="add-btn" onclick="addTask()">Add Task</button>
+
+<!-- Filter -->
+<div class="filter-btns">
+<button id="allBtn" class="active" onclick="setFilter('all')">All</button>
+<button id="pendingBtn" onclick="setFilter('pending')">Pending</button>
+<button id="completedBtn" onclick="setFilter('completed')">Completed</button>
+</div>
+
+<div id="errorMsg"></div>
+<div id="overdueMsg"></div>
+
+<ul id="taskList"></ul>
+
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let currentFilter = "all";
+
+function save(){
+  localStorage.setItem("tasks",JSON.stringify(tasks));
+}
+
+function addTask(){
+  let text=document.getElementById("taskInput").value.trim();
+  let priority=document.getElementById("priority").value;
+  let due=document.getElementById("dueDate").value;
+  let errorMsg=document.getElementById("errorMsg");
+
+  if(!text){
+    errorMsg.innerText="⚠ Please enter a task!";
+    setTimeout(()=>errorMsg.innerText="",2000);
+    return;
+  }
+
+  errorMsg.innerText="";
+
+  tasks.push({text,priority,dueDate:due,completed:false,editing:false});
+
+  document.getElementById("taskInput").value="";
+  document.getElementById("dueDate").value="";
+
+  save(); render();
+}
+
+function toggle(i){
+  tasks[i].completed=!tasks[i].completed;
+  save(); render();
+}
+
+function del(i){
+  tasks.splice(i,1);
+  save(); render();
+}
+
+function editTask(i){
+  tasks[i].editing=true;
+  render();
+}
+
+function saveEdit(i){
+  let newText=document.getElementById("editText"+i).value;
+  let newDate=document.getElementById("editDate"+i).value;
+
+  if(newText.trim()!=""){
+    tasks[i].text=newText;
+    tasks[i].dueDate=newDate;
+    tasks[i].editing=false;
+    save(); render();
+  }
+}
+
+function setFilter(filter){
+  currentFilter=filter;
+  document.querySelectorAll(".filter-btns button").forEach(btn=>btn.classList.remove("active"));
+  document.getElementById(filter+"Btn").classList.add("active");
+  render();
+}
+
+function formatDate(d){
+  if(!d) return "";
+  return new Date(d).toLocaleDateString();
+}
+
+function render(){
+  let list=document.getElementById("taskList");
+  let overdueMsg=document.getElementById("overdueMsg");
+  list.innerHTML="";
+  let now=new Date();
+  let overdueTasks=[];
+
+  let filtered=tasks.filter(t=>{
+    if(t.dueDate){
+      let due=new Date(t.dueDate);
+      if(!t.completed && due<now){
+        overdueTasks.push(t.text);
+      }
+    }
+
+    return currentFilter==="all" ? true :
+           currentFilter==="pending" ? !t.completed :
+           t.completed;
+  });
+
+  if(overdueTasks.length>0){
+    overdueMsg.style.display="block";
+    overdueMsg.innerText="⚠ Overdue Tasks: "+overdueTasks.join(", ");
+  } else {
+    overdueMsg.style.display="none";
+  }
+
+  filtered.forEach((t,i)=>{
+    let index=tasks.indexOf(t);
+    let li=document.createElement("li");
+    li.className="task "+(t.completed?"completed":"");
+
+    if(t.editing){
+      li.innerHTML=`
+      <div>
+        <input class="edit-input" id="editText${index}" value="${t.text}">
+        <input type="date" id="editDate${index}" value="${t.dueDate||""}">
+        <button onclick="saveEdit(${index})">💾</button>
+      </div>`;
+    } else {
+      li.innerHTML=`
+      <div>
+        <span class="${t.priority=='high'?'high-text':t.priority=='medium'?'medium-text':'low-text'}">
+        ${t.text}</span>
+        <div>${formatDate(t.dueDate)}</div>
+      </div>
+      <div class="task-buttons">
+      <button onclick="toggle(${index})">✔</button>
+      <button onclick="editTask(${index})">✏</button>
+      <button onclick="del(${index})">✖</button>
+      </div>`;
+    }
+
+    list.appendChild(li);
+  });
+
+  document.querySelector(".heading-box").innerText=
+  `🌌 TO-DO-LIST (${tasks.length})`;
+}
+
+function toggleMode(){
+  document.body.classList.toggle("light-mode");
+}
+
+render();
+</script>
+
+</body>
+</html>
